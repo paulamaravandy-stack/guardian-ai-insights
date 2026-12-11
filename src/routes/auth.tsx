@@ -2,21 +2,27 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ShieldCheck, Mail, Lock, User, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — OSUSUGUARD AI" },
+      { title: "Sign in - OSUSUGUARD AI" },
       { name: "description", content: "Sign in to the OSUSUGUARD AI fraud detection platform." },
-      { property: "og:title", content: "Sign in — OSUSUGUARD AI" },
-      { property: "og:description", content: "Sign in to the OSUSUGUARD AI fraud detection platform." },
     ],
   }),
   component: AuthPage,
 });
 
 type Mode = "login" | "register" | "forgot";
+type StoredUser = { email: string; password: string; fullName: string };
+
+function getUsers(): StoredUser[] {
+  try {
+    return JSON.parse(localStorage.getItem("osusuguard_users") || "[]");
+  } catch {
+    return [];
+  }
+}
 
 function AuthPage() {
   const [mode, setMode] = useState<Mode>("login");
@@ -30,152 +36,68 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      const cleanEmail = email.trim().toLowerCase();
+      const users = getUsers();
+
       if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const found = users.find((u) => u.email === cleanEmail && u.password === password);
+        if (!found) throw new Error("Invalid email or password");
+        localStorage.setItem("osusuguard_session", JSON.stringify({ email: found.email, fullName: found.fullName }));
+        toast.success("Welcome back!");
         navigate({ to: "/dashboard" });
       } else if (mode === "register") {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin },
-        });
-        if (error) throw error;
-        toast.success("Account created", {
-          description: "Check your email to confirm your account, then sign in.",
-        });
-        setMode("login");
+        if (users.some((u) => u.email === cleanEmail)) throw new Error("Account already exists. Please sign in.");
+        if (password.length < 6) throw new Error("Password must be at least 6 characters");
+        const newUser = { email: cleanEmail, password, fullName: fullName || cleanEmail };
+        localStorage.setItem("osusuguard_users", JSON.stringify([...users, newUser]));
+        localStorage.setItem("osusuguard_session", JSON.stringify({ email: newUser.email, fullName: newUser.fullName }));
+        toast.success("Account created!");
+        navigate({ to: "/dashboard" });
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (error) throw error;
-        toast.success("Reset link sent", { description: "Check your email for the password reset link." });
+        toast.success("If this email exists, you can now sign in with a new account.");
         setMode("login");
       }
-    } catch (err) {
-      toast.error("Authentication failed", { description: err instanceof Error ? err.message : "Try again." });
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md animate-fade-up">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 animate-pulse-glow">
-            <ShieldCheck className="h-7 w-7 text-primary" />
-          </div>
-          <h1 className="font-display text-3xl font-bold">
-            OSUSU<span className="text-gradient-emerald">GUARD AI</span>
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Explainable AI fraud detection for community savings groups
-          </p>
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4">
+      <div className="w-full max-w-md bg-white rounded-2xl p-8 shadow-xl">
+        <div className="flex items-center gap-2 mb-2">
+          <ShieldCheck className="text-emerald-600" />
+          <h1 className="text-2xl font-bold">OSUSUGUARD AI</h1>
         </div>
-
-        <div className="glass rounded-3xl p-8">
-          <div className="mb-6 flex rounded-xl bg-secondary/60 p-1">
-            {(["login", "register"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-                  mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {m === "login" ? "Sign In" : "Register"}
-              </button>
-            ))}
+        <p className="text-slate-500 mb-6">{mode === "login" ? "Sign in to continue" : mode === "register" ? "Create your account" : "Reset password"}</p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "register" && (
+            <div className="flex items-center gap-2 border rounded-lg px-3 py-2">
+              <User size={18} />
+              <input className="w-full outline-none" placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            </div>
+          )}
+          <div className="flex items-center gap-2 border rounded-lg px-3 py-2">
+            <Mail size={18} />
+            <input className="w-full outline-none" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "register" && (
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Full name</span>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Aminata Sesay"
-                    className="w-full rounded-xl border border-input bg-secondary/40 py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-primary"
-                  />
-                </div>
-              </label>
-            )}
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Email address</span>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-input bg-secondary/40 py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-primary"
-                />
-              </div>
-            </label>
-            {mode !== "forgot" && (
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Password</span>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    required
-                    type="password"
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-input bg-secondary/40 py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-primary"
-                  />
-                </div>
-              </label>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-60"
-            >
-              {loading
-                ? "Please wait…"
-                : mode === "login"
-                  ? "Sign in to platform"
-                  : mode === "register"
-                    ? "Create account"
-                    : "Send reset link"}
-              {!loading && <ArrowRight className="h-4 w-4" />}
-            </button>
-          </form>
-
-          {mode === "login" && (
-            <button
-              onClick={() => setMode("forgot")}
-              className="mt-4 w-full text-center text-xs text-muted-foreground transition-colors hover:text-primary"
-            >
-              Forgot your password?
-            </button>
+          {mode !== "forgot" && (
+            <div className="flex items-center gap-2 border rounded-lg px-3 py-2">
+              <Lock size={18} />
+              <input className="w-full outline-none" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
           )}
-          {mode === "forgot" && (
-            <button
-              onClick={() => setMode("login")}
-              className="mt-4 w-full text-center text-xs text-muted-foreground transition-colors hover:text-primary"
-            >
-              Back to sign in
-            </button>
-          )}
+          <button disabled={loading} className="w-full bg-emerald-600 text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2">
+            {loading ? "Please wait..." : mode === "login" ? "Sign In" : mode === "register" ? "Create Account" : "Continue"} <ArrowRight size={18} />
+          </button>
+        </form>
+        <div className="flex justify-between mt-4 text-sm text-emerald-700">
+          <button onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "Create account" : "Back to Sign In"}</button>
+          <button onClick={() => setMode("forgot")}>Forgot password?</button>
         </div>
-
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          Protected by multi-source verification & explainable AI
-        </p>
       </div>
     </div>
   );
-}
+    }

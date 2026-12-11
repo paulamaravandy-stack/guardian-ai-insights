@@ -21,6 +21,7 @@ import { Route as AuthenticatedContributionsRouteImport } from './routes/_authen
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedFraudCenterRouteImport } from './routes/_authenticated/fraud-center'
 import { Route as AuthenticatedGroupsRouteImport } from './routes/_authenticated/groups'
+import { Route as AuthenticatedMemberAdminRouteImport } from './routes/_authenticated/member-admin'
 import { Route as AuthenticatedMembersRouteImport } from './routes/_authenticated/members'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -86,6 +87,12 @@ const AuthenticatedGroupsRoute = AuthenticatedGroupsRouteImport.update({
   path: '/groups',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMemberAdminRoute =
+  AuthenticatedMemberAdminRouteImport.update({
+    id: '/member-admin',
+    path: '/member-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMembersRoute = AuthenticatedMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/fraud-center': typeof AuthenticatedFraudCenterRoute
   '/groups': typeof AuthenticatedGroupsRoute
+  '/member-admin': typeof AuthenticatedMemberAdminRoute
   '/members': typeof AuthenticatedMembersRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -130,6 +138,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/fraud-center': typeof AuthenticatedFraudCenterRoute
   '/groups': typeof AuthenticatedGroupsRoute
+  '/member-admin': typeof AuthenticatedMemberAdminRoute
   '/members': typeof AuthenticatedMembersRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -148,6 +157,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/fraud-center': typeof AuthenticatedFraudCenterRoute
   '/_authenticated/groups': typeof AuthenticatedGroupsRoute
+  '/_authenticated/member-admin': typeof AuthenticatedMemberAdminRoute
   '/_authenticated/members': typeof AuthenticatedMembersRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/fraud-center'
     | '/groups'
+    | '/member-admin'
     | '/members'
     | '/profile'
     | '/reports'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/fraud-center'
     | '/groups'
+    | '/member-admin'
     | '/members'
     | '/profile'
     | '/reports'
@@ -199,6 +211,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/fraud-center'
     | '/_authenticated/groups'
+    | '/_authenticated/member-admin'
     | '/_authenticated/members'
     | '/_authenticated/profile'
     | '/_authenticated/reports'
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGroupsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/member-admin': {
+      id: '/_authenticated/member-admin'
+      path: '/member-admin'
+      fullPath: '/member-admin'
+      preLoaderRoute: typeof AuthenticatedMemberAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/members': {
       id: '/_authenticated/members'
       path: '/members'
@@ -330,6 +350,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFraudCenterRoute: typeof AuthenticatedFraudCenterRoute
   AuthenticatedGroupsRoute: typeof AuthenticatedGroupsRoute
+  AuthenticatedMemberAdminRoute: typeof AuthenticatedMemberAdminRoute
   AuthenticatedMembersRoute: typeof AuthenticatedMembersRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -344,6 +365,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFraudCenterRoute: AuthenticatedFraudCenterRoute,
   AuthenticatedGroupsRoute: AuthenticatedGroupsRoute,
+  AuthenticatedMemberAdminRoute: AuthenticatedMemberAdminRoute,
   AuthenticatedMembersRoute: AuthenticatedMembersRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,

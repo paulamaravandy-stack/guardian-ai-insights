@@ -15,10 +15,12 @@ import {
   LogOut,
   Menu,
   X,
+  UserCog,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ThemePicker } from "@/components/theme-picker";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -31,6 +33,7 @@ const navItems = [
   { to: "/reports", label: "Reports", icon: FileBarChart },
   { to: "/audit", label: "Audit Trail", icon: ScrollText },
   { to: "/admin", label: "Administration", icon: Settings },
+  { to: "/member-admin", label: "Member Administration", icon: UserCog, adminOnly: true },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -38,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { data: isAdmin } = useIsAdmin();
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -48,8 +52,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-1 px-3">
-      {navItems.map(({ to, label, icon: Icon }) => {
-        const active = pathname.startsWith(to);
+      {navItems.filter((n) => !("adminOnly" in n) || isAdmin).map(({ to, label, icon: Icon }) => {
+        const active = pathname === to || pathname.startsWith(to + "/");
         return (
           <Link
             key={to}
